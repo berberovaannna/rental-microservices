@@ -5,19 +5,26 @@ info:
   description: |
     Сервис каталога недвижимости. Владеет объектами, объявлениями, ценами и календарём доступности.
     Внутренние эндпоинты помечены тегом internal.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/property
+  - url: https://api.rental.local/property
     description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: public
-    description: Для клиентов через Gateway
+    description: Эндпоинты для клиентов через API Gateway
   - name: internal
-    description: Только для других сервисов (не выставляется в Gateway)
+    description: Внутренние эндпоинты для других сервисов
 paths:
   /api/v1/listings:
     get:
+      operationId: getListings
       tags: [public]
       summary: Поиск объявлений с фильтрами и пагинацией
+      security: []
       parameters:
         - name: city
           in: query
@@ -54,15 +61,16 @@ paths:
                     pricePerNight: 4500
                     rooms: 2
                     rating: 4.8
+                    status: PUBLISHED
                 page: 0
                 size: 20
                 totalElements: 1
         '400':
           $ref: '#/components/responses/BadRequest'
     post:
+      operationId: createListing
       tags: [public]
       summary: Создать объявление (арендодатель)
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -83,12 +91,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Listing' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
   /api/v1/listings/{id}:
     get:
+      operationId: getListing
       tags: [public]
       summary: Карточка объявления
+      security: []
       parameters:
         - $ref: '#/components/parameters/ListingId'
       responses:
@@ -100,9 +112,9 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
     patch:
+      operationId: updateListing
       tags: [public]
       summary: Обновить объявление (арендодатель)
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/ListingId'
       requestBody:
@@ -116,10 +128,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Listing' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
   /internal/v1/listings/{id}/availability:
     get:
+      operationId: getListingAvailability
       tags: [internal]
       summary: Проверить доступность дат (вызывает booking-service)
       parameters:
@@ -147,6 +162,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /internal/v1/listings/{id}/hold:
     post:
+      operationId: holdListingDates
       tags: [internal]
       summary: Удержать даты на 15 минут (вызывает booking-service)
       parameters:
@@ -169,10 +185,13 @@ paths:
               example:
                 holdId: "h-123"
                 expiresAt: "2026-10-01T18:19:12Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
   /internal/v1/listings/{id}/release:
     post:
+      operationId: releaseListingDates
       tags: [internal]
       summary: Снять удержание (компенсация, вызывает booking-service)
       parameters:
@@ -185,6 +204,8 @@ paths:
       responses:
         '204':
           description: Удержание снято (идемпотентно)
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -299,6 +320,7 @@ components:
         detail: { type: string }
         instance: { type: string, format: uri }
     ListingEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:

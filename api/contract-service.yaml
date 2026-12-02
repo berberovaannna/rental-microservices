@@ -3,17 +3,25 @@ info:
   title: contract-service
   version: 1.0.0
   description: Формирование и хранение PDF-договоров аренды.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/contract
+  - url: https://api.rental.local/contract
+    description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: public
+    description: Эндпоинты для клиентов через API Gateway
   - name: internal
+    description: Внутренние эндпоинты для других сервисов
 paths:
   /api/v1/contracts/{id}:
     get:
+      operationId: getContract
       tags: [public]
       summary: Получить метаданные договора
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: id
           in: path
@@ -29,9 +37,9 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/contracts/{id}/download:
     get:
+      operationId: downloadContract
       tags: [public]
       summary: Скачать PDF договора
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: id
           in: path
@@ -47,9 +55,9 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/contracts/{id}/sign:
     post:
+      operationId: signContract
       tags: [public]
       summary: Подписать договор (акцепт)
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: id
           in: path
@@ -61,8 +69,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Contract' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /internal/v1/contracts/by-booking/{bookingId}:
     get:
+      operationId: getContractByBooking
       tags: [internal]
       summary: Найти договор по брони
       parameters:
@@ -85,6 +98,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
   responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Не найдено
       content:
@@ -109,6 +127,7 @@ components:
         status: { type: integer }
         detail: { type: string }
     ContractEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:

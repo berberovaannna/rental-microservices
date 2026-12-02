@@ -3,16 +3,23 @@ info:
   title: notification-service
   version: 1.0.0
   description: Отправка уведомлений и журнал доставки.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/notification
+  - url: https://api.rental.local/notification
+    description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: public
+    description: Эндпоинты для клиентов через API Gateway
 paths:
   /api/v1/notifications:
     get:
+      operationId: getNotifications
       tags: [public]
       summary: История уведомлений пользователя
-      security: [{ bearerAuth: [] }]
       parameters:
         - name: page
           in: query
@@ -26,12 +33,20 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
     Notification:
       type: object
@@ -52,7 +67,16 @@ components:
         page: { type: integer }
         size: { type: integer }
         totalElements: { type: integer }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
     NotificationEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:

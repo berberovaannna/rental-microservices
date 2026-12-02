@@ -2,18 +2,26 @@ openapi: 3.1.0
 info:
   title: booking-service
   version: 1.0.0
-  description: Управление бронями: создание, удержание дат, подтверждение, отмена, истечение.
+  description: "Управление жизненным циклом брони: создание, удержание дат, подтверждение, отмена, истечение."
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/booking
+  - url: https://api.rental.local/booking
+    description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: public
+    description: Эндпоинты для клиентов через API Gateway
   - name: internal
+    description: Внутренние эндпоинты для других сервисов
 paths:
   /api/v1/bookings:
     post:
+      operationId: createBooking
       tags: [public]
       summary: Создать бронь и удержать даты на 15 минут
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -41,6 +49,8 @@ paths:
                 status: PENDING_PAYMENT
                 paymentUrl: "https://pay.example.com/abc"
                 expiresAt: "2026-10-01T18:19:12Z"
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           description: Даты уже заняты
           content:
@@ -53,9 +63,9 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /api/v1/bookings/{id}:
     get:
+      operationId: getBooking
       tags: [public]
       summary: Получить бронь
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/BookingId'
       responses:
@@ -68,9 +78,9 @@ paths:
           $ref: '#/components/responses/NotFound'
   /api/v1/bookings/{id}/cancel:
     post:
+      operationId: cancelBooking
       tags: [public]
       summary: Отменить бронь (арендатор)
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/BookingId'
       responses:
@@ -79,6 +89,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Booking' }
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           description: Нельзя отменить (уже завершена/отменена)
           content:
@@ -86,6 +98,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
   /internal/v1/bookings/{id}:
     get:
+      operationId: getInternalBooking
       tags: [internal]
       summary: Получить бронь (для contract-service, review-service)
       parameters:
@@ -116,6 +129,11 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Не найдено
       content:
@@ -158,6 +176,7 @@ components:
         status: { type: integer }
         detail: { type: string }
     BookingEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:

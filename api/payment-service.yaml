@@ -3,13 +3,21 @@ info:
   title: payment-service
   version: 1.0.0
   description: Платежи и возвраты, интеграция с внешним платёжным шлюзом.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/payment
+  - url: https://api.rental.local/payment
+    description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: internal
+    description: Внутренние эндпоинты для других сервисов
 paths:
   /internal/v1/payments:
     post:
+      operationId: createPayment
       tags: [internal]
       summary: Создать платёж (вызывает booking-service)
       parameters:
@@ -30,15 +38,19 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Payment' }
               example:
-                id: "p-1"
-                bookingId: "b2e0c7f4-1a93-4f0d-8c6e-7d25a1e9f310"
+                id: "b2e0c7f4-1a93-4f0d-8c6e-7d25a1e9f310"
+                bookingId: "9a4d1e2c-6b7f-4a08-b3c5-0e1f2d3c4b5a"
                 status: PENDING
                 paymentUrl: "https://pay.example.com/abc"
                 amount: 13500
+                currency: RUB
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
   /api/v1/payments/{id}:
     get:
+      operationId: getPayment
       tags: [internal]
       summary: Получить платёж
       parameters:
@@ -56,6 +68,7 @@ paths:
           $ref: '#/components/responses/NotFound'
   /internal/v1/payments/{id}/refund:
     post:
+      operationId: createRefund
       tags: [internal]
       summary: Выполнить возврат (компенсация)
       parameters:
@@ -74,12 +87,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Refund' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
   /internal/v1/payments/webhook:
     post:
+      operationId: paymentWebhook
       tags: [internal]
       summary: Webhook от платёжного шлюза (идемпотентно)
+      security: []
       requestBody:
         required: true
         content:
@@ -88,7 +105,14 @@ paths:
       responses:
         '200':
           description: Принято
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
@@ -96,6 +120,11 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     NotFound:
       description: Не найдено
       content:
@@ -153,6 +182,7 @@ components:
         status: { type: integer }
         detail: { type: string }
     PaymentEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:

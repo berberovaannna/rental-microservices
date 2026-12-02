@@ -3,16 +3,23 @@ info:
   title: review-service
   version: 1.0.0
   description: Отзывы и рейтинги.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
 servers:
-  - url: https://api.rental.example.com/review
+  - url: https://api.rental.local/review
+    description: Через API Gateway
+security:
+  - bearerAuth: []
 tags:
   - name: public
+    description: Эндпоинты для клиентов через API Gateway
 paths:
   /api/v1/reviews:
     post:
+      operationId: createReview
       tags: [public]
       summary: Оставить отзыв (после завершённой брони)
-      security: [{ bearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -30,11 +37,15 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Review' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/Conflict'
     get:
+      operationId: getReviews
       tags: [public]
       summary: Список отзывов по объявлению
+      security: []
       parameters:
         - name: listingId
           in: query
@@ -52,10 +63,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReviewPage' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /api/v1/ratings/{listingId}:
     get:
+      operationId: getRating
       tags: [public]
       summary: Рейтинг объявления
+      security: []
       parameters:
         - name: listingId
           in: path
@@ -67,6 +82,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Rating' }
+        '400':
+          $ref: '#/components/responses/BadRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -80,6 +97,11 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
       description: Конфликт
       content:
@@ -130,6 +152,7 @@ components:
         status: { type: integer }
         detail: { type: string }
     ReviewEvent:
+      x-internal: true
       type: object
       required: [eventId, eventType, schemaVersion, occurredAt, payload]
       properties:
