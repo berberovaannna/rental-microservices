@@ -1,6 +1,3 @@
-# README.md
-
-```markdown
 # Лабораторная работа №3. Декомпозиция и проектирование микросервисной системы
 
 **Предметная область:** Информационная система по аренде квартир и апартаментов
@@ -70,7 +67,7 @@
 Отвечает за объекты недвижимости, их описание, цены, календарь доступности и поиск.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Объект (Property) | Квартира/апартаменты с адресом, площадью, количеством комнат, ценой за сутки |
 | Объявление (Listing) | Публичная карточка объекта с фото и описанием; может быть в статусе DRAFT, PUBLISHED, BLOCKED |
 | Календарь доступности | Набор дат, когда объект свободен/занят; управляется арендодателем и бронированием |
@@ -83,7 +80,7 @@
 Отвечает за процесс бронирования: выбор дат, удержание, статус брони, отмену.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Бронь (Booking) | Резервирование объекта арендатором на диапазон дат со статусом |
 | Удержание дат (Hold) | Временная блокировка дат на 15 минут до оплаты |
 | Статус брони | PENDING_PAYMENT → CONFIRMED / CANCELLED / EXPIRED |
@@ -96,7 +93,7 @@
 Отвечает за платежи, возвраты и взаимодействие с внешним шлюзом.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Платёж (Payment) | Транзакция оплаты брони с суммой, валютой, статусом |
 | Возврат (Refund) | Обратная транзакция при отмене брони |
 | Платёжный шлюз | Внешняя система (ЮKassa), через которую проходит деньги |
@@ -109,7 +106,7 @@
 Отвечает за формирование и хранение договоров аренды (PDF), подписание.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Договор (Contract) | PDF-документ с реквизитами сторон, объектом, датами, суммой |
 | Подпись | Отметка о подписании (простая ЭП или акцепт) |
 | Шаблон договора | Версионированный шаблон с плейсхолдерами |
@@ -122,7 +119,7 @@
 Отвечает за отзывы и рейтинги объектов и арендодателей.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Отзыв (Review) | Текст + оценка 1–5, привязанные к завершённой брони |
 | Рейтинг | Агрегированная средняя оценка объекта/арендодателя |
 | Модерация отзыва | Проверка на запрещённый контент |
@@ -134,7 +131,7 @@
 Отвечает за отправку писем/SMS/push по событиям.
 
 | Термин | Значение в этом контексте |
-|---|---|
+| :--- | :--- |
 | Уведомление (Notification) | Запись об отправке с типом, каналом, статусом |
 | Шаблон уведомления | Текст с плейсхолдерами под тип события |
 | Канал | EMAIL, SMS, PUSH |
@@ -149,7 +146,7 @@
 ### property-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `property-service` |
 | **Ответственность** | Ведение объектов недвижимости, объявлений, цен и календаря доступности; поиск и фильтрация для арендаторов. |
 | **Владеет данными** | Property, Listing, PriceCalendar, AvailabilityCalendar, Photo |
@@ -161,7 +158,7 @@
 ### booking-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `booking-service` |
 | **Ответственность** | Управление жизненным циклом брони: создание, удержание дат, подтверждение, отмена, истечение. |
 | **Владеет данными** | Booking, BookingGuest, BookingStatusHistory, ProcessedEvent (для идемпотентности) |
@@ -173,7 +170,7 @@
 ### payment-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `payment-service` |
 | **Ответственность** | Создание платежей, приём результата от платёжного шлюза, возвраты, аудит транзакций. |
 | **Владеет данными** | Payment, Refund, PaymentAuditLog |
@@ -185,7 +182,7 @@
 ### contract-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `contract-service` |
 | **Ответственность** | Формирование PDF-договоров аренды по шаблонам, хранение подписанных договоров, выдача ссылок. |
 | **Владеет данными** | Contract, ContractTemplate, ContractSignature, ContractFile (метаданные, файл в MinIO) |
@@ -197,7 +194,7 @@
 ### review-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `review-service` |
 | **Ответственность** | Приём отзывов после завершённых броней, расчёт рейтингов, модерация. |
 | **Владеет данными** | Review, Rating, ReviewModeration |
@@ -209,7 +206,7 @@
 ### notification-service
 
 | Поле | Значение |
-|---|---|
+| :--- | :--- |
 | **Название** | `notification-service` |
 | **Ответственность** | Отправка email/SMS/push по событиям системы, ведение журнала отправок. |
 | **Владеет данными** | Notification, NotificationTemplate, DeliveryLog |
@@ -230,7 +227,7 @@
 ## 7. Таблица выбранного ПО
 
 | Компонент | Какие сервисы используют | Обоснование |
-|---|---|---|
+| :--- | :--- | :--- |
 | **PostgreSQL** (отдельная БД на сервис) | property, booking, payment, contract, review | Транзакции и связи между сущностями: бронь↔гость, платёж↔возврат, договор↔подпись. Строгая схема и ACID критичны для денег и броней. |
 | **Redis** | property, booking | Кэш каталога и результатов поиска (property); удержание дат как ключ с TTL 15 минут (booking); распределённые блокировки при конкуренции за даты. |
 | **Elasticsearch / OpenSearch** | property | Полнотекстовый поиск и фильтры по многим полям (город, цена, комнаты, даты, удобства). PostgreSQL не справится с 1000 RPS поиска. |
@@ -239,6 +236,7 @@
 | **API Gateway (Kong / Spring Cloud Gateway)** | вход для клиента | Единая точка входа, маршрутизация, проверка JWT, rate limiting, CORS. Клиент не ходит напрямую в сервисы. |
 | **Keycloak** | Gateway, все сервисы (проверка токена) | OAuth 2.0 / OpenID Connect без собственной реализации; роли арендатор/арендодатель/администратор. |
 | **RabbitMQ** (опционально для DLQ) | notification | Очереди задач с ретраями и dead letter queue для неудачных отправок; альтернатива — Kafka с DLQ-топиком. |
+| **MongoDB** | notification | Журнал отправок с разной структурой для разных типов писем. |
 
 > Примечание: можно использовать Kafka и для команд, и для событий, но для notification удобнее RabbitMQ с DLQ. В работе выбран Kafka как основной брокер, а DLQ реализуется топиком `*.dlq`.
 
@@ -250,24 +248,83 @@
 
 ---
 
+## 9. Таблица взаимодействий
+
+| № | Инициатор → получатель | Тип | Эндпоинт или событие | Назначение |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | client → property | sync | `GET /api/v1/listings?city=&from=&to=&priceMax=` | Поиск объявлений |
+| 2 | client → property | sync | `GET /api/v1/listings/{id}` | Карточка объявления |
+| 3 | client → booking | sync | `POST /api/v1/bookings` | Создать бронь |
+| 4 | client → booking | sync | `POST /api/v1/bookings/{id}/cancel` | Отменить бронь |
+| 5 | client → review | sync | `POST /api/v1/reviews` | Оставить отзыв |
+| 6 | client → contract | sync | `GET /api/v1/contracts/{id}/download` | Скачать договор |
+| 7 | booking → property | sync | `GET /internal/v1/listings/{id}/availability` | Проверить доступность дат |
+| 8 | booking → property | sync | `POST /internal/v1/listings/{id}/hold` | Удержать даты на 15 мин |
+| 9 | booking → property | sync | `POST /internal/v1/listings/{id}/release` | Снять удержание (компенсация) |
+| 10 | booking → payment | sync | `POST /internal/v1/payments` | Создать платёж, получить ссылку |
+| 11 | payment → booking | async | `payment.completed` / `payment.failed` | Подтвердить/отклонить бронь |
+| 12 | booking → property | async | `booking.confirmed` / `booking.cancelled` / `booking.expired` | Обновить календарь |
+| 13 | booking → contract | async | `booking.confirmed` | Инициировать формирование договора |
+| 14 | booking → notification | async | `booking.created` / `booking.confirmed` / `booking.cancelled` / `booking.expired` | Уведомить стороны |
+| 15 | payment → notification | async | `payment.completed` / `payment.failed` / `refund.completed` | Уведомить об оплате/возврате |
+| 16 | contract → notification | async | `contract.generated` / `contract.signed` | Уведомить о договоре |
+| 17 | review → notification | async | `review.moderated` | Уведомить об отзыве |
+| 18 | payment → booking | async | `refund.completed` | Подтвердить возврат |
+
+**Итого:** синхронных — 10 (≥3 ✅), асинхронных — 8 (≥2 ✅).
+
+---
+
 ## 10. Диаграммы последовательности
-
-
 
 ### 10.1 Успешный сценарий: бронирование + оплата + договор (затрагивает 4 сервиса)
 
 Файл: [`docs/sequence-success.png`](docs/sequence-success.png)
 
+**Шаги:**
+1. Client → Gateway: `POST /api/v1/bookings` (Idempotency-Key, listingId, dates, guest).
+2. Gateway → booking: проксирует запрос (JWT проверен).
+3. booking → property: `GET /internal/v1/listings/{id}/availability?from=&to=`.
+4. property → booking: `200 OK` (даты свободны).
+5. booking → property: `POST /internal/v1/listings/{id}/hold` (TTL 15 мин).
+6. property → booking: `200 OK` (holdId).
+7. booking: создаёт Booking в статусе `PENDING_PAYMENT`.
+8. booking → payment: `POST /internal/v1/payments` (bookingId, amount, Idempotency-Key).
+9. payment → Payment Gateway: создаёт платёж, получает `paymentUrl`.
+10. payment → booking: `201 Created` (paymentId, paymentUrl).
+11. booking → Kafka: публикует `booking.created`.
+12. Kafka → notification: `booking.created` → отправляет письмо.
+13. booking → Client (через Gateway): `201 Created` (bookingId, status=PENDING_PAYMENT, paymentUrl, expiresAt).
+14. Client → Payment Gateway: пользователь оплачивает по `paymentUrl`.
+15. Payment Gateway → payment: webhook `payment.succeeded`.
+16. payment: обновляет Payment → `COMPLETED`, публикует `payment.completed`.
+17. Kafka → booking: `payment.completed` (проверка eventId).
+18. booking: статус → `CONFIRMED`, публикует `booking.confirmed`.
+19. Kafka → property: `booking.confirmed` → даты помечаются занятыми.
+20. Kafka → contract: `booking.confirmed` → генерирует PDF, публикует `contract.generated`.
+21. Kafka → notification: `booking.confirmed` и `contract.generated` → письма.
+22. Client → Gateway → contract: `GET /api/v1/contracts/{id}/download` → PDF.
+
 ### 10.2 Сценарий сбоя: оплата отклонена (компенсация)
 
 Файл: [`docs/sequence-failure.png`](docs/sequence-failure.png)
 
+**Шаги:**
+1. Шаги 1–12 как в успешном сценарии.
+2. Client → Payment Gateway: оплата.
+3. Payment Gateway → payment: webhook `payment.canceled`.
+4. payment: Payment → `FAILED`, публикует `payment.failed`.
+5. Kafka → booking: `payment.failed`.
+6. booking: статус → `CANCELLED`, публикует `booking.cancelled`.
+7. booking → property: `POST /internal/v1/listings/{id}/release` — **компенсирующее действие**.
+8. property → booking: `200 OK` (даты свободны).
+9. Kafka → property: `booking.cancelled` → календарь обновлён (идемпотентно).
+10. Kafka → notification: `payment.failed` + `booking.cancelled` → письмо.
 
 **Другие сбои и поведение:**
-
 - **Пользователь не оплатил за 15 минут:** TTL hold в Redis истекает; фоновая задача booking переводит бронь в `EXPIRED`, публикует `booking.expired` → property освобождает даты, notification уведомляет.
 - **property недоступен при создании брони:** booking возвращает `503` с `Retry-After`; клиент повторяет с тем же Idempotency-Key. Circuit breaker в booking размыкает цепь после N ошибок.
-- **payment недоступен:** booking сохраняет бронь в `PENDING_PAYMENT` и ставит задачу на повторное создание платежа (outbox + retry); клиент получает `202 Accepted` с `paymentUrl=null` и опросом статуса.
+- **payment недоступен:** booking сохраняет бронь в `PENDING_PAYMENT` и ставит задачу на повторное создание платежа (outbox + retry); клиент получает `202 Accepted`.
 - **Событие доставлено дважды:** booking хранит `ProcessedEvent(eventId)`; payment хранит `Idempotency-Key`; property hold/release идемпотентны по `holdId`.
 - **Kafka недоступна:** outbox-паттерн — событие пишется в БД в той же транзакции, отдельный publisher пересылает в Kafka.
 
@@ -276,7 +333,7 @@
 ## 11. Перечень событий
 
 | Топик | Событие | Издатель | Подписчики | Ссылка на схему |
-|---|---|---|---|---|
+| :--- | :--- | :--- | :--- | :--- |
 | `property.events` | `listing.published`, `listing.blocked`, `listing.price_changed` | property-service | notification | `api/property-service.yaml#/components/schemas/ListingEvent` |
 | `booking.events` | `booking.created`, `booking.confirmed`, `booking.cancelled`, `booking.expired`, `booking.completed` | booking-service | property, contract, review, notification | `api/booking-service.yaml#/components/schemas/BookingEvent` |
 | `payment.events` | `payment.completed`, `payment.failed`, `refund.completed` | payment-service | booking, notification | `api/payment-service.yaml#/components/schemas/PaymentEvent` |
@@ -286,17 +343,15 @@
 
 **Общая структура события** (во всех сервисах):
 
-```json
-{
-  "eventId": "uuid",
-  "eventType": "booking.confirmed",
-  "schemaVersion": 1,
-  "occurredAt": "2026-10-01T18:04:12Z",
-  "correlationId": "uuid",
-  "producer": "booking-service",
-  "payload": { }
-}
-```
+    {
+      "eventId": "uuid",
+      "eventType": "booking.confirmed",
+      "schemaVersion": 1,
+      "occurredAt": "2026-10-01T18:04:12Z",
+      "correlationId": "uuid",
+      "producer": "booking-service",
+      "payload": { }
+    }
 
 Ключ партиционирования — `bookingId` (для событий брони/оплаты/договора) или `listingId` (для property), чтобы события одной сущности шли по порядку.
 
@@ -310,4 +365,3 @@
 - [`api/contract-service.yaml`](api/contract-service.yaml)
 - [`api/review-service.yaml`](api/review-service.yaml)
 - [`api/notification-service.yaml`](api/notification-service.yaml)
-```
