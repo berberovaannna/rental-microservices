@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: review-service
+  version: 1.0.0
+  description: Отзывы и рейтинги.
+servers:
+  - url: https://api.rental.example.com/review
+tags:
+  - name: public
+paths:
+  /api/v1/reviews:
+    post:
+      tags: [public]
+      summary: Оставить отзыв (после завершённой брони)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReviewRequest' }
+            example:
+              bookingId: "b2e0c7f4-1a93-4f0d-8c6e-7d25a1e9f310"
+              rating: 5
+              text: "Отличная квартира, всё как на фото!"
+      responses:
+        '201':
+          description: Отзыв создан (на модерации)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Review' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [public]
+      summary: Список отзывов по объявлению
+      parameters:
+        - name: listingId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Страница отзывов
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewPage' }
+  /api/v1/ratings/{listingId}:
+    get:
+      tags: [public]
+      summary: Рейтинг объявления
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Рейтинг
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Rating' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Conflict:
+      description: Конфликт
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateReviewRequest:
+      type: object
+      required: [bookingId, rating, text]
+      properties:
+        bookingId: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        text: { type: string, minLength: 10, maxLength: 2000 }
+    Review:
+      type: object
+      required: [id, bookingId, rating, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        bookingId: { type: string, format: uuid }
+        listingId: { type: string, format: uuid }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        text: { type: string }
+        status: { type: string, enum: [PENDING_MODERATION, PUBLISHED, REJECTED] }
+        createdAt: { type: string, format: date-time }
+    ReviewPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Review' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    Rating:
+      type: object
+      required: [listingId, average, count]
+      properties:
+        listingId: { type: string, format: uuid }
+        average: { type: number, minimum: 0, maximum: 5 }
+        count: { type: integer }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ReviewEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, enum: [review.submitted, review.moderated] }
+        schemaVersion: { type: integer, const: 1 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        producer: { type: string, const: review-service }
+        payload:
+          type: object
+          properties:
+            reviewId: { type: string, format: uuid }
+            listingId: { type: string, format: uuid }
+            rating: { type: integer }

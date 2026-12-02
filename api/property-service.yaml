@@ -1,0 +1,316 @@
+openapi: 3.1.0
+info:
+  title: property-service
+  version: 1.0.0
+  description: |
+    Сервис каталога недвижимости. Владеет объектами, объявлениями, ценами и календарём доступности.
+    Внутренние эндпоинты помечены тегом internal.
+servers:
+  - url: https://api.rental.example.com/property
+    description: Через API Gateway
+tags:
+  - name: public
+    description: Для клиентов через Gateway
+  - name: internal
+    description: Только для других сервисов (не выставляется в Gateway)
+paths:
+  /api/v1/listings:
+    get:
+      tags: [public]
+      summary: Поиск объявлений с фильтрами и пагинацией
+      parameters:
+        - name: city
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+        - name: priceMax
+          in: query
+          schema: { type: number, minimum: 0 }
+        - name: rooms
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Список объявлений
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ListingPage' }
+              example:
+                content:
+                  - id: "9a4d1e2c-6b7f-4a08-b3c5-0e1f2d3c4b5a"
+                    title: "2-комн. квартира, 65 м², центр"
+                    city: "Ростов-на-Дону"
+                    pricePerNight: 4500
+                    rooms: 2
+                    rating: 4.8
+                page: 0
+                size: 20
+                totalElements: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags: [public]
+      summary: Создать объявление (арендодатель)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateListingRequest' }
+            example:
+              title: "2-комн. квартира, 65 м², центр"
+              city: "Ростов-на-Дону"
+              address: "ул. Пушкинская, 10"
+              pricePerNight: 4500
+              rooms: 2
+              photos: ["s3://property/photos/1.jpg"]
+      responses:
+        '201':
+          description: Объявление создано (статус DRAFT)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/listings/{id}:
+    get:
+      tags: [public]
+      summary: Карточка объявления
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      responses:
+        '200':
+          description: Объявление
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [public]
+      summary: Обновить объявление (арендодатель)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateListingRequest' }
+      responses:
+        '200':
+          description: Обновлено
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Listing' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal/v1/listings/{id}/availability:
+    get:
+      tags: [internal]
+      summary: Проверить доступность дат (вызывает booking-service)
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Результат проверки
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AvailabilityResponse' }
+              example:
+                listingId: "9a4d1e2c-6b7f-4a08-b3c5-0e1f2d3c4b5a"
+                available: true
+                pricePerNight: 4500
+                totalPrice: 13500
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /internal/v1/listings/{id}/hold:
+    post:
+      tags: [internal]
+      summary: Удержать даты на 15 минут (вызывает booking-service)
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HoldRequest' }
+            example:
+              bookingId: "b2e0c7f4-1a93-4f0d-8c6e-7d25a1e9f310"
+              from: "2026-11-01"
+              to: "2026-11-04"
+      responses:
+        '201':
+          description: Даты удержаны
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HoldResponse' }
+              example:
+                holdId: "h-123"
+                expiresAt: "2026-10-01T18:19:12Z"
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /internal/v1/listings/{id}/release:
+    post:
+      tags: [internal]
+      summary: Снять удержание (компенсация, вызывает booking-service)
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReleaseRequest' }
+      responses:
+        '204':
+          description: Удержание снято (идемпотентно)
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ListingId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Конфликт (даты заняты / дубль)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Listing:
+      type: object
+      required: [id, title, city, pricePerNight, rooms, status]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        city: { type: string }
+        address: { type: string }
+        pricePerNight: { type: number, minimum: 0 }
+        rooms: { type: integer, minimum: 1 }
+        rating: { type: number, minimum: 0, maximum: 5 }
+        status: { type: string, enum: [DRAFT, PUBLISHED, BLOCKED] }
+        photos:
+          type: array
+          items: { type: string, format: uri }
+    ListingPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Listing' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    CreateListingRequest:
+      type: object
+      required: [title, city, address, pricePerNight, rooms]
+      properties:
+        title: { type: string, minLength: 5 }
+        city: { type: string }
+        address: { type: string }
+        pricePerNight: { type: number, minimum: 1 }
+        rooms: { type: integer, minimum: 1 }
+        photos:
+          type: array
+          items: { type: string, format: uri }
+    UpdateListingRequest:
+      type: object
+      properties:
+        title: { type: string }
+        pricePerNight: { type: number, minimum: 1 }
+        status: { type: string, enum: [DRAFT, PUBLISHED, BLOCKED] }
+    AvailabilityResponse:
+      type: object
+      required: [listingId, available, pricePerNight, totalPrice]
+      properties:
+        listingId: { type: string, format: uuid }
+        available: { type: boolean }
+        pricePerNight: { type: number }
+        totalPrice: { type: number }
+    HoldRequest:
+      type: object
+      required: [bookingId, from, to]
+      properties:
+        bookingId: { type: string, format: uuid }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+    HoldResponse:
+      type: object
+      required: [holdId, expiresAt]
+      properties:
+        holdId: { type: string }
+        expiresAt: { type: string, format: date-time }
+    ReleaseRequest:
+      type: object
+      required: [bookingId, holdId]
+      properties:
+        bookingId: { type: string, format: uuid }
+        holdId: { type: string }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+    ListingEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, enum: [listing.published, listing.blocked, listing.price_changed] }
+        schemaVersion: { type: integer, const: 1 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        producer: { type: string, const: property-service }
+        payload:
+          type: object
+          properties:
+            listingId: { type: string, format: uuid }
+            city: { type: string }
+            pricePerNight: { type: number }

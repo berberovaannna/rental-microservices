@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: notification-service
+  version: 1.0.0
+  description: Отправка уведомлений и журнал доставки.
+servers:
+  - url: https://api.rental.example.com/notification
+tags:
+  - name: public
+paths:
+  /api/v1/notifications:
+    get:
+      tags: [public]
+      summary: История уведомлений пользователя
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Страница уведомлений
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Notification:
+      type: object
+      required: [id, type, channel, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [BOOKING_CREATED, BOOKING_CONFIRMED, BOOKING_CANCELLED, PAYMENT_COMPLETED, PAYMENT_FAILED, CONTRACT_GENERATED, REVIEW_MODERATED] }
+        channel: { type: string, enum: [EMAIL, SMS, PUSH] }
+        status: { type: string, enum: [QUEUED, SENT, FAILED, DELIVERED] }
+        createdAt: { type: string, format: date-time }
+    NotificationPage:
+      type: object
+      required: [content, page, size, totalElements]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Notification' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer }
+    NotificationEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, enum: [notification.sent, notification.failed] }
+        schemaVersion: { type: integer, const: 1 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        producer: { type: string, const: notification-service }
+        payload:
+          type: object
+          properties:
+            notificationId: { type: string, format: uuid }
+            channel: { type: string }
+            status: { type: string }

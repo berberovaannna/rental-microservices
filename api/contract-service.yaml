@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: contract-service
+  version: 1.0.0
+  description: Формирование и хранение PDF-договоров аренды.
+servers:
+  - url: https://api.rental.example.com/contract
+tags:
+  - name: public
+  - name: internal
+paths:
+  /api/v1/contracts/{id}:
+    get:
+      tags: [public]
+      summary: Получить метаданные договора
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Договор
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/contracts/{id}/download:
+    get:
+      tags: [public]
+      summary: Скачать PDF договора
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/contracts/{id}/sign:
+    post:
+      tags: [public]
+      summary: Подписать договор (акцепт)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Подписан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+  /internal/v1/contracts/by-booking/{bookingId}:
+    get:
+      tags: [internal]
+      summary: Найти договор по брони
+      parameters:
+        - name: bookingId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Договор
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Contract:
+      type: object
+      required: [id, bookingId, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        bookingId: { type: string, format: uuid }
+        status: { type: string, enum: [GENERATED, SIGNED, CANCELLED] }
+        createdAt: { type: string, format: date-time }
+        downloadUrl: { type: string, format: uri }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    ContractEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType: { type: string, enum: [contract.generated, contract.signed] }
+        schemaVersion: { type: integer, const: 1 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        producer: { type: string, const: contract-service }
+        payload:
+          type: object
+          properties:
+            contractId: { type: string, format: uuid }
+            bookingId: { type: string, format: uuid }
+            downloadUrl: { type: string, format: uri }

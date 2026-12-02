@@ -1,0 +1,178 @@
+openapi: 3.1.0
+info:
+  title: booking-service
+  version: 1.0.0
+  description: Управление бронями: создание, удержание дат, подтверждение, отмена, истечение.
+servers:
+  - url: https://api.rental.example.com/booking
+tags:
+  - name: public
+  - name: internal
+paths:
+  /api/v1/bookings:
+    post:
+      tags: [public]
+      summary: Создать бронь и удержать даты на 15 минут
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateBookingRequest' }
+            example:
+              listingId: "9a4d1e2c-6b7f-4a08-b3c5-0e1f2d3c4b5a"
+              from: "2026-11-01"
+              to: "2026-11-04"
+              guests: 2
+              guest:
+                fullName: "Иванов Иван Иванович"
+                phone: "+79990001122"
+                email: "ivan@example.com"
+      responses:
+        '201':
+          description: Бронь создана, ожидает оплаты
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+              example:
+                id: "b2e0c7f4-1a93-4f0d-8c6e-7d25a1e9f310"
+                status: PENDING_PAYMENT
+                paymentUrl: "https://pay.example.com/abc"
+                expiresAt: "2026-10-01T18:19:12Z"
+        '409':
+          description: Даты уже заняты
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: property-service недоступен
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/bookings/{id}:
+    get:
+      tags: [public]
+      summary: Получить бронь
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Бронь
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/bookings/{id}/cancel:
+    post:
+      tags: [public]
+      summary: Отменить бронь (арендатор)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '202':
+          description: Отмена принята (сага запущена)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '409':
+          description: Нельзя отменить (уже завершена/отменена)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /internal/v1/bookings/{id}:
+    get:
+      tags: [internal]
+      summary: Получить бронь (для contract-service, review-service)
+      parameters:
+        - $ref: '#/components/parameters/BookingId'
+      responses:
+        '200':
+          description: Бронь
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Booking' }
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    BookingId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    NotFound:
+      description: Не найдено
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    CreateBookingRequest:
+      type: object
+      required: [listingId, from, to, guests, guest]
+      properties:
+        listingId: { type: string, format: uuid }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        guests: { type: integer, minimum: 1 }
+        guest:
+          type: object
+          required: [fullName, phone, email]
+          properties:
+            fullName: { type: string }
+            phone: { type: string }
+            email: { type: string, format: email }
+    Booking:
+      type: object
+      required: [id, status, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        listingId: { type: string, format: uuid }
+        status:
+          type: string
+          enum: [PENDING_PAYMENT, CONFIRMED, CANCELLED, EXPIRED, COMPLETED]
+        paymentUrl: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+        totalPrice: { type: number }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+    BookingEvent:
+      type: object
+      required: [eventId, eventType, schemaVersion, occurredAt, payload]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventType:
+          type: string
+          enum: [booking.created, booking.confirmed, booking.cancelled, booking.expired, booking.completed]
+        schemaVersion: { type: integer, const: 1 }
+        occurredAt: { type: string, format: date-time }
+        correlationId: { type: string, format: uuid }
+        producer: { type: string, const: booking-service }
+        payload:
+          type: object
+          properties:
+            bookingId: { type: string, format: uuid }
+            listingId: { type: string, format: uuid }
+            guestEmail: { type: string, format: email }
+            totalPrice: { type: number }
