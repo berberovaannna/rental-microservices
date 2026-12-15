@@ -365,3 +365,42 @@
 - [`api/contract-service.yaml`](api/contract-service.yaml)
 - [`api/review-service.yaml`](api/review-service.yaml)
 - [`api/notification-service.yaml`](api/notification-service.yaml)
+
+
+---
+
+## Лабораторная работа №4: Реализация микросервисов
+
+### Реализованные сервисы
+
+| Сервис | Порт | Роль |
+| :--- | :--- | :--- |
+| `api-gateway` | 8080 | Единая точка входа |
+| `property-service` | 8081 | Каталог недвижимости |
+| `booking-service` | 8082 | Бронирование |
+| `payment-service` | 8083 | Платежи |
+| `contract-service` | 8084 | Договоры |
+| `notification-service` | 8085 | Уведомления |
+| `review-service` | 8086 | Отзывы |
+
+### Как запустить
+
+1.  Поднять инфраструктуру: `docker compose up -d` (PostgreSQL + Kafka).
+2.  Создать базы данных (если ещё не созданы): `property_db`, `booking_db`, `payment_db`, `contract_db`, `review_db`.
+3.  Запустить все 7 приложений из IDE (или через `mvn spring-boot:run`).
+4.  Импортировать коллекцию Postman из `postman/rental-collection.json`.
+
+### Реализованные требования ЛР4
+
+- ✅ 6 микросервисов + API Gateway.
+- ✅ Синхронные взаимодействия: `booking → property` (availability, hold, release).
+- ✅ Асинхронные взаимодействия через Kafka: `booking → notification`, `payment → booking`, `booking → contract`.
+- ✅ Сага с компенсацией: при `payment.failed` бронь отменяется, даты освобождаются.
+- ✅ Единая модель ошибок (Problem Details / RFC 7807).
+- ✅ Идемпотентность (заголовок `Idempotency-Key` в `booking-service`).
+- ✅ Логирование в каждом сервисе.
+- ✅ Unit-тесты и интеграционные тесты.
+
+### Демонстрация сценариев
+
+См. [`docs/demo-scenarios.md`](docs/demo-scenarios.md).
