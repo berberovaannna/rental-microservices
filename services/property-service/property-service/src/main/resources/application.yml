@@ -1,0 +1,28 @@
+server:
+  port: 8081 # Чтобы не конфликтовать с другими сервисами в будущем
+
+spring:
+  application:
+    name: property-service
+  datasource:
+    url: jdbc:postgresql://localhost:5433/property_db
+    username: rental_user
+    password: rental_pass
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update # Для лабы удобно, в продакшене — validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: true
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+logging:
+  level:
+    com.rental: DEBUG # Включаем подробные логи для нашего пакета
