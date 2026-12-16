@@ -53,5 +53,5 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
-        property-service:
-          condition: service_started
+      property-service:
+        condition: service_started
