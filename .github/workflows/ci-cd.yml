@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         service:
           - property-service
@@ -33,14 +34,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-
-      - name: Cache Maven Wrapper
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/wrapper
-          key: maven-wrapper-${{ runner.os }}-${{ hashFiles('**/.mvn/wrapper/maven-wrapper.properties') }}
-          restore-keys: |
-            maven-wrapper-${{ runner.os }}-
 
       - name: Make mvnw executable
         run: chmod +x services/${{ matrix.service }}/${{ matrix.service }}/mvnw
@@ -87,9 +80,9 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ github.sha }}
-            
+
   deploy-staging:
-    needs: build-and-test
+    needs: [ build-and-test, build-and-push ]
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
