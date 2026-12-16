@@ -404,3 +404,22 @@
 ### Демонстрация сценариев
 
 См. [`docs/demo-scenarios.md`](docs/demo-scenarios.md).
+
+
+---
+
+## Лабораторная работа №5: CI/CD
+
+[![CI/CD Pipeline](https://github.com/berberovaannna/rental-microservices/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/berberovaannna/rental-microservices/actions/workflows/ci-cd.yml)
+
+### Что делает пайплайн
+- **build-and-test**: сборка и запуск unit-тестов для каждого из 7 сервисов (матрица).
+- **build-and-push**: сборка Docker-образа и публикация в GitHub Container Registry (ghcr.io).
+- **deploy-staging** (опционально): развёртывание в тестовое окружение на раннере через Docker Compose.
+
+### Как проверить
+1. Зайти на GitHub → **Actions**.
+2. Открыть последний запуск **CI/CD Pipeline**.
+3. Убедиться, что все jobs зелёные.
+
+Подробное описание — в [`docs/cicd.md`](docs/cicd.md).
