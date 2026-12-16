@@ -40,7 +40,7 @@ jobs:
       - name: Build and test ${{ matrix.service }}
         run: |
           cd services/${{ matrix.service }}/${{ matrix.service }}
-          ./mvnw -B test -Dtest='!*IntegrationTest,!*ApplicationTests' -DfailIfNoTests=false
+          ./mvnw -B test -Dtest='!*IntegrationTest,!*ApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
 
   build-and-push:
     needs: build-and-test
